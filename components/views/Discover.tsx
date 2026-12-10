@@ -30,10 +30,11 @@ export default function Discover({ add, items, go, toggleFav, label, pending }: 
     const p = parseLink(normalizeLink(value));
     if (!p.ok) { setErr(p.reason); setOut({ kind: "idle" }); setCur(null); return; }
     const c = begin(); setErr(""); setOut({ kind: "loading", mode: "link" });
-    add({ id: p.id, kind: p.kind, url: p.url }); setCur({ id: p.id, fav: items.find((x) => x.id === p.id)?.fav ?? false });
+    if (!p.short) { add({ id: p.id, kind: p.kind, url: p.url }); setCur({ id: p.id, fav: items.find((x) => x.id === p.id)?.fav ?? false }); }
     try {
       const r = await resolveLink(p.url, c.signal); if (c.signal.aborted) return;
-      setOut({ kind: "link", res: r }); label(p.id, r.meta.artist ? `${r.meta.title} – ${r.meta.artist}` : r.meta.title);
+      if (p.short) { add({ id: r.meta.id, kind: r.meta.kind, url: r.meta.url }); setCur({ id: r.meta.id, fav: items.find((x) => x.id === r.meta.id)?.fav ?? false }); }
+      setOut({ kind: "link", res: r }); label(r.meta.id, r.meta.artist ? `${r.meta.title} – ${r.meta.artist}` : r.meta.title);
     } catch (e) { if (!c.signal.aborted) setOut({ kind: "error", mode: "link", msg: e instanceof Error ? e.message : "Something went wrong." }); }
   };
   const search = async (value = q) => {
@@ -132,6 +133,7 @@ function LinkResult({ res, cur, onFav, retry }: { res: ResolveResult; cur: { id:
           {cur && <button onClick={onFav} aria-pressed={cur.fav} className={`${iconBtn} ${cur.fav ? "!border-accent/50 !bg-accent/10 !text-acctext" : ""}`} aria-label={cur.fav ? "Remove from favorites" : "Save to favorites"}><Star size={19} fill={cur.fav ? "currentColor" : "none"} /></button>}
         </div>
         <p className="relative mt-5 border-t border-line pt-4 text-sm"><b className={res.status === "available" ? "text-acctext" : ""}>{STATUS[res.status]}.</b> <span className="text-ink2">{res.message}</span></p>
+        {res.meta.kind === "track" && !res.meta.artist && <p className="relative mt-2 text-xs text-mute">Spotify’s public link data includes the title but not the artist, so matches are shown as “possible” until you confirm them.</p>}
       </div>
       {res.matches.length > 0 && <div className={`grid gap-3 ${res.matches.length > 1 ? "md:grid-cols-2" : ""}`}>{res.matches.map((t, i) => <TrackCard key={t.id} t={t} index={i} />)}</div>}
       {res.alternatives.length > 0 && <><p className="eyebrow whitespace-normal pt-2"><Compass size={14} className="shrink-0" />Free alternatives · different recordings</p><div className="grid gap-3 md:grid-cols-2">{res.alternatives.map((t, i) => <TrackCard key={t.id} t={t} index={i} />)}</div></>}

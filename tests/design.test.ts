@@ -6,7 +6,7 @@ import { hash, peaks } from "@/lib/seed";
 import { detectMode, normalizeLink } from "@/lib/omnibar";
 const ROOT = join(__dirname, "..");
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? (["node_modules", ".next", ".git"].includes(n) ? [] : walk(p)) : [p]; });
-const SHIMS = ["lib/store.ts", "lib/server/sign.ts", "app/layout.tsx", "docs/DEPLOY.md", "tests/security.test.ts", "tests/design.test.ts", "tests/e2e/e2e.py"]; // intentional backward-compat references
+const SHIMS = ["lib/store.ts", "lib/server/sign.ts", "app/layout.tsx", "docs/DEPLOY.md", ".env.example", "tests/security.test.ts", "tests/spotify.test.ts", "tests/design.test.ts", "tests/e2e/e2e.py"]; // intentional backward-compat references
 
 test("brand audit: no old-brand strings remain outside the documented compatibility shims", () => {
   const hits = walk(ROOT).filter((f) => !/package-lock\.json$|\.(png|ico|woff2?)$/.test(f) && !SHIMS.includes(relative(ROOT, f))).filter((f) => /musio/i.test(readFileSync(f, "utf8"))).map((f) => relative(ROOT, f));
@@ -27,6 +27,6 @@ test("visuals are deterministic and in range (same track, same waveform and cove
 test("omnibar detects links vs searches and normalizes bare spotify URLs", () => {
   assert.equal(detectMode(""), null); assert.equal(detectMode("   "), null);
   for (const v of ["https://open.spotify.com/track/abc", "http://x.com", "open.spotify.com/track/abc", "www.spotify.com/x", "spotify:track:abc", "https://evil.com/x"]) assert.equal(detectMode(v), "link", v);
-  for (const v of ["ambient", "daft punk one more time", "lo-fi beats", "spotify playlist ideas"]) assert.equal(detectMode(v), v === "spotify playlist ideas" ? "search" : "search", v);
+  for (const v of ["ambient", "daft punk one more time", "lo-fi beats", "spotify playlist ideas"]) assert.equal(detectMode(v), "search", v);
   assert.equal(normalizeLink("open.spotify.com/track/abc"), "https://open.spotify.com/track/abc"); assert.equal(normalizeLink("www.open.spotify.com/x"), "https://open.spotify.com/x"); assert.equal(normalizeLink("https://open.spotify.com/x"), "https://open.spotify.com/x"); assert.equal(normalizeLink("ambient"), "ambient");
 });

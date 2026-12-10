@@ -10,7 +10,7 @@ type P = { kind: LinkKind; id: string; url: string };
 const allDown = (s: { ok: boolean }[]) => s.length > 0 && s.every((x) => !x.ok);
 
 export function resolveLink(p: P, b: Budget): Promise<ResolveResult> {
-  return cached(`resolve:${p.kind}:${p.id}`, 10 * 60_000, () => doResolve(p, b), (r) => r.sources.every((s) => s.ok));
+  return cached(`resolve:${p.kind}:${p.id}`, 10 * 60_000, () => doResolve(p, b), (r) => r.sources.every((s) => s.ok) && !r.meta.degraded);
 }
 async function doResolve(p: P, b: Budget): Promise<ResolveResult> {
   const meta = await spotifyMeta(p, b);

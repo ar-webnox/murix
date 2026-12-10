@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "test:e2e": "python3 tests/e2e/e2e.py http://localhost:3000"
+    "test:e2e": "python3 tests/e2e/e2e.py http://localhost:3000",
+    "check:env": "tsx scripts/check-env.ts"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",

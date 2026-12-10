@@ -12,7 +12,7 @@ const ID = "4uLU6hMCjMI75M1A2tKUQC";
 
 test("parseLink accepts canonical, intl and trailing-slash Spotify links", () => {
   for (const u of [`https://open.spotify.com/track/${ID}`, `https://open.spotify.com/intl-fr/track/${ID}?si=abc`, `https://open.spotify.com/album/${ID}/`]) assert.equal(parseLink(u).ok, true);
-  const p = parseLink(`https://open.spotify.com/intl-de/playlist/${ID}?si=x`); assert.ok(p.ok && p.kind === "playlist" && p.url === `https://open.spotify.com/playlist/${ID}`);
+  const p = parseLink(`https://open.spotify.com/intl-de/playlist/${ID}?si=x`); assert.ok(p.ok && "kind" in p && p.kind === "playlist" && p.url === `https://open.spotify.com/playlist/${ID}`);
 });
 test("parseLink rejects bad input", () => {
   for (const u of ["", "nope", `http://open.spotify.com/track/${ID}`, `https://evil.com/track/${ID}`, `https://open.spotify.com.evil.com/track/${ID}`, "https://open.spotify.com/track/short", `https://open.spotify.com/show/${ID}`, "https://open.spotify.com/" + "a".repeat(400)]) assert.equal(parseLink(u).ok, false, u);

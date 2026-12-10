@@ -1,7 +1,15 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { env } from "./env";
 /** Signed URLs let /api/audio serve only files MURIX itself verified (it is not an open proxy). */
 const TTL_S = 48 * 3600;
-const secret = () => process.env.MURIX_SIGNING_SECRET || process.env.MUSIO_SIGNING_SECRET /* pre-rename name, still honoured */ || (process.env.NODE_ENV !== "production" ? "dev-only-secret" : "");
+const MIN_LEN = 16;
+/** Preferred name MURIX_SIGNING_SECRET; the pre-rename MUSIO_SIGNING_SECRET is still honoured. In production a missing or too-short secret disables the proxy. */
+export const signingSecretInfo = () => {
+  const v = env("MURIX_SIGNING_SECRET") || env("MUSIO_SIGNING_SECRET");
+  if (process.env.NODE_ENV !== "production") return { secret: v || "dev-only-secret", state: v ? "set" : "dev-default" } as const;
+  return v.length >= MIN_LEN ? { secret: v, state: "set" } as const : { secret: "", state: v ? "too-short" : "missing" } as const;
+};
+const secret = () => signingSecretInfo().secret;
 export const signingEnabled = () => !!secret();
 const mac = (exp: number, url: string) => createHmac("sha256", secret()).update(`${exp}.${url}`).digest("base64url");
 export function signUrl(url: string, now = Date.now()): string | undefined {

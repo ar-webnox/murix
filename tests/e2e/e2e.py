@@ -82,6 +82,19 @@ async def main():
         await omni(page).fill(LINK + "?si=1"); await page.get_by_role("button", name="Check link").click(); await row(page, "m").wait_for()
         check("resolved card shows match + alternatives with license", await row(page,"m").get_by_text("Verified match").is_visible() and await row(page,"o").is_visible() and await page.get_by_text("Free alternatives").is_visible() and await page.get_by_text("Sunrise", exact=True).first.is_visible())
         check("resolved header is not hidden under the sticky nav", await page.evaluate("(() => { const r = document.querySelector('[data-track=m]').closest('section').getBoundingClientRect(); return r.top >= 60 })()"))
+        # ---- real-world link shapes (browser-side detection; catalog mocked)
+        n0 = len(resolve_calls); await omni(page).fill("Blinding Lights by The Weeknd " + LINK + "?si=2d9bac1a48d7485f")
+        check("pasted share text is detected as a link", await page.get_by_text("Spotify link detected").is_visible())
+        await page.get_by_role("button", name="Check link").click(); await page.wait_for_timeout(500)
+        sent = resolve_calls[-1] if len(resolve_calls) > n0 else ""
+        check("share text is reduced to the canonical link before it is sent", sent.endswith("url=" + LINK.replace(":", "%3A").replace("/", "%2F")) and "Weeknd" not in sent, sent)
+        n0 = len(resolve_calls); await omni(page).fill("spotify:track:4uLU6hMCjMI75M1A2tKUQC"); await page.get_by_role("button", name="Check link").click(); await page.wait_for_timeout(500)
+        check("spotify: URI is accepted", len(resolve_calls) == n0 + 1 and resolve_calls[-1].endswith("4uLU6hMCjMI75M1A2tKUQC"), str(resolve_calls[-1:]))
+        n0 = len(resolve_calls); await omni(page).fill("https://spotify.link/AbCdEfGhIjK"); await page.get_by_role("button", name="Check link").click(); await row(page, "m").wait_for(); await page.wait_for_timeout(300)
+        check("spotify.link short link is sent to the server and resolved to a track", len(resolve_calls) == n0 + 1 and "spotify.link" in resolve_calls[-1] and await row(page, "m").is_visible())
+        await omni(page).fill("https://open.spotify.com/episode/7makk4oTQel546B0PZlDM5"); await page.get_by_role("button", name="Check link").click()
+        check("podcast link gets an accurate message", await page.get_by_text("Podcast links aren't supported").is_visible())
+        await omni(page).fill(LINK); await page.get_by_role("button", name="Check link").click(); await row(page, "m").wait_for()
         # ---- downloads
         name, p = await dl(page, "m", "m.mp3"); info = probe(p); tags = {k.lower(): v for k, v in info["format"].get("tags", {}).items()}
         check("MP3 passthrough: filename", name == "Free Artist - Sunrise.mp3", name)
